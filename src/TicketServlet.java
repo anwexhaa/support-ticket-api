@@ -6,81 +6,84 @@ import java.io.IOException;
 
 @WebServlet(urlPatterns = {"/tickets", "/tickets/*"})
 public class TicketServlet extends HttpServlet {
+    private static final String INVALID_ID = "Ticket ID must be a positive integer.";
+
     private final TicketStore store = new TicketStore();
 
     @Override
     protected void doPost(HttpServletRequest request,
                           HttpServletResponse response) throws IOException {
-        request.setCharacterEncoding("UTF-8");
         response.setContentType("text/plain;charset=UTF-8");
+
+        if (request.getPathInfo() != null) {
+            sendError(response, HttpServletResponse.SC_NOT_FOUND, "Unknown path.");
+            return;
+        }
+
+        request.setCharacterEncoding("UTF-8");
 
         String title = request.getReader().readLine();
 
         if (title == null || title.isBlank()) {
-            response.setStatus(400);
-            response.getWriter().println("Please enter a title.");
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST, "Please enter a title.");
             return;
         }
 
         Ticket ticket = store.create(title.trim());
 
-        response.setStatus(201);
+        response.setStatus(HttpServletResponse.SC_CREATED);
         response.setHeader("Location",
                 request.getContextPath() + "/tickets/" + ticket.getId());
 
-        response.getWriter().println("id=" + ticket.getId());
-        response.getWriter().println("title=" + ticket.getTitle());
-        response.getWriter().println("status=" + ticket.getStatus());
+        writeTicket(response, ticket);
     }
 
-    // implement GET request part using doGet()
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        //1. Set response type
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response) throws IOException {
         response.setContentType("text/plain;charset=UTF-8");
-        //2.Extract the path information
-        String pathInfo = request.getPathInfo();
-        //3.Check whether the URL contains exactly one ticket ID
-        if(pathInfo == null || !pathInfo.matches("/[^/]+")){
-            response.setStatus(400);
-            response.getWriter().println("Unknown path.");
-            return;
-        }
-        //4.Extract ID from URL
-        String idText = pathInfo.substring(1);
 
-        //5.Validate that the ID contains only digits
-        if(!idText.matches("[0-9]+")){
-            response.setStatus(400);
-            response.getWriter().println("Invalid ticket id it must be a number.");
+        String pathInfo = request.getPathInfo();
+        if (pathInfo == null || !pathInfo.matches("/[^/]+")) {
+            sendError(response, HttpServletResponse.SC_NOT_FOUND, "Unknown path.");
             return;
         }
+
+        String idText = pathInfo.substring(1);
+        if (!idText.matches("[0-9]+")) {
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST, INVALID_ID);
+            return;
+        }
+
         long id;
-        //6.Convert String ID into long
         try {
             id = Long.parseLong(idText);
-        }catch (NumberFormatException e){
-            response.setStatus(400);
-            response.getWriter().println("Invalid ticket id it must be a number.");
+        } catch (NumberFormatException e) {
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST, INVALID_ID);
             return;
         }
-        //7. Check ID is positive
-        if(id<=0){
-            response.setStatus(400);
-            response.getWriter().println("Invalid ticket id it must be a number.");
+        if (id == 0) {
+            sendError(response, HttpServletResponse.SC_BAD_REQUEST, INVALID_ID);
             return;
         }
-        // 8. Find ticket in TicketStore
-        Ticket ticket = store.find(id);
 
-        //9. Ticket does not exist
-        if(ticket == null){
-            response.setStatus(400);
-            response.getWriter().println("Ticket not found.");
+        Ticket ticket = store.find(id);
+        if (ticket == null) {
+            sendError(response, HttpServletResponse.SC_NOT_FOUND, "Ticket not found.");
             return;
         }
-        // 10. Ticket found successfully
-        response.setStatus(200);
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        writeTicket(response, ticket);
+    }
+
+    private void sendError(HttpServletResponse response, int status, String message)
+            throws IOException {
+        response.setStatus(status);
+        response.getWriter().println(message);
+    }
+
+    private void writeTicket(HttpServletResponse response, Ticket ticket) throws IOException {
         response.getWriter().println("id=" + ticket.getId());
         response.getWriter().println("title=" + ticket.getTitle());
         response.getWriter().println("status=" + ticket.getStatus());

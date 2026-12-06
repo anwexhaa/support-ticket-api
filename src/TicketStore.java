@@ -11,11 +11,9 @@ public class TicketStore {
         return ticket;
     }
 
-    // Find Ticket
     public synchronized Ticket find(long id) {
         for (Ticket ticket : tickets) {
-            if(ticket.getId() == id) {
-
+            if (ticket.getId() == id) {
                 return ticket;
             }
         }
