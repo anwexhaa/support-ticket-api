@@ -19,4 +19,27 @@ public class TicketStore {
         }
         return null;
     }
+
+    public synchronized Ticket resolve(long id) {
+
+        for (int i = 0; i < tickets.size(); i++) {
+
+            Ticket oldTicket = tickets.get(i);
+
+            if (oldTicket.getId() == id) {
+
+                Ticket resolvedTicket = new Ticket(
+                        oldTicket.getId(),
+                        oldTicket.getTitle(),
+                        "RESOLVED"
+                );
+
+                tickets.set(i, resolvedTicket);
+
+                return resolvedTicket;
+            }
+        }
+
+        return null;
+    }
 }

@@ -1,6 +1,6 @@
 # Support Ticket API
 
-A plain Java Servlet that creates and retrieves support tickets. New tickets
+A plain Java Servlet that creates, retrieves, and resolves support tickets. New tickets
 start as OPEN. The in-memory store resets when the application restarts.
 
 ## Build and deploy
@@ -52,3 +52,26 @@ curl -i http://localhost:8080/support-api/tickets
 
 Create a ticket with the Group 1 POST first. The store resets when the
 application restarts, so IDs start again at 1.
+
+## Group 3: Resolve a ticket
+
+Send `PUT /support-api/tickets/{id}/status` with `Content-Type: text/plain`
+and the body `RESOLVED`. Use a ticket ID returned by POST on the same running
+instance.
+
+```sh
+BASE=http://localhost:8080/support-api
+ID=1  # Replace with the ID returned by POST.
+curl -i -X PUT -H 'Content-Type: text/plain' --data 'RESOLVED' "$BASE/tickets/$ID/status"
+curl -i "$BASE/tickets/$ID"
+```
+
+PUT returns `200` with `status=RESOLVED`. Repeating it leaves the status
+resolved. The following GET returns the same ID and title with the new status.
+
+| Situation | Status |
+| --- | --- |
+| Invalid ID or status other than `RESOLVED` after trimming whitespace | 400 |
+| Unknown path or missing ticket | 404 |
+| Body exceeds 512 Java character units | 413 |
+| Missing or unsupported request Content-Type | 415 |

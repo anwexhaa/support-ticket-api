@@ -5,3 +5,6 @@
 *.war
 *.iml
 .idea
+
+.vscode/
+lib/
